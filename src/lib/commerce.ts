@@ -125,6 +125,9 @@ export async function searchRestaurants(
 
   const limit = Math.min(Math.max(params.limit ?? 15, 1), 50);
   const queryLower = params.query?.toLowerCase().trim() || "";
+  const queryTokens = queryLower
+    .split(/\s+/)
+    .filter((t) => t.length > 1 && !["veg", "vegetarian", "nonveg", "non-veg", "food", "dish", "dishes", "near", "me"].includes(t));
   const cuisineLower = params.cuisine?.toLowerCase().trim() || "";
   const openOnly = params.open_only ?? false;
 
@@ -159,22 +162,43 @@ export async function searchRestaurants(
 
     if (matchingDishes.length === 0 && (params.veg_only || params.max_price)) continue;
 
+    const scoreDish = (d: DishRow) => {
+      if (!queryLower) return 0;
+      const text = `${d.name} ${d.description} ${d.category} ${d.cuisine}`.toLowerCase();
+      if (text.includes(queryLower)) return 3;
+      if (queryTokens.length > 0 && queryTokens.every((t) => text.includes(t))) return 2;
+      if (queryTokens.length > 0 && queryTokens.some((t) => text.includes(t))) return 1;
+      return 0;
+    };
+
     if (queryLower) {
+      const restText = `${r.name} ${r.cuisine} ${r.area}`.toLowerCase();
       const restMatch =
-        r.name.toLowerCase().includes(queryLower) ||
-        r.cuisine.toLowerCase().includes(queryLower) ||
-        r.area.toLowerCase().includes(queryLower);
-      const dishMatch = matchingDishes.some(
-        (d) =>
-          d.name.toLowerCase().includes(queryLower) ||
-          d.description.toLowerCase().includes(queryLower)
+        restText.includes(queryLower) ||
+        (queryTokens.length > 0 && queryTokens.every((t) => restText.includes(t)));
+      const strictDishMatch = matchingDishes.some((d) =>
+        queryTokens.length > 1 ? scoreDish(d) >= 2 : scoreDish(d) > 0
       );
-      if (!restMatch && !dishMatch) continue;
+      if (!restMatch && !strictDishMatch) continue;
     }
 
+    const relevantDishes =
+      queryLower && matchingDishes.some((d) => (queryTokens.length > 1 ? scoreDish(d) >= 2 : scoreDish(d) > 0))
+        ? matchingDishes.filter((d) =>
+            queryTokens.length > 1 ? scoreDish(d) >= 2 : scoreDish(d) > 0
+          )
+        : matchingDishes;
+
+    const sortedDishes = [...relevantDishes].sort((a, b) => {
+      const sa = scoreDish(a);
+      const sb = scoreDish(b);
+      if (sa !== sb) return sb - sa;
+      return b.rating - a.rating;
+    });
+
     const avgPrice =
-      matchingDishes.length > 0
-        ? Math.round(matchingDishes.reduce((s, d) => s + d.price, 0) / matchingDishes.length)
+      sortedDishes.length > 0
+        ? Math.round(sortedDishes.reduce((s, d) => s + d.price, 0) / sortedDishes.length)
         : 250;
 
     results.push({
@@ -191,13 +215,18 @@ export async function searchRestaurants(
       travel_time_mins: travelMins,
       estimated_eta_mins: etaMins,
       avg_dish_price: avgPrice,
-      safe_matching_dishes_count: matchingDishes.length,
-      top_matching_dishes: matchingDishes.slice(0, 3).map((d) => ({
+      safe_matching_dishes_count: sortedDishes.length,
+      top_matching_dishes: sortedDishes.slice(0, 3).map((d) => ({
         id: d.id,
+        restaurant_id: r.id,
+        restaurant_name: r.name,
         name: d.name,
         price: d.price,
+        rating: d.rating,
+        prep_time_mins: d.prep_time_mins,
         spice_level: d.spice_level,
         diet_type: d.diet_type,
+        cuisine: d.cuisine,
       })),
     });
   }
@@ -439,7 +468,13 @@ export async function addToCart(
     );
     const cart = cartRes.rows[0] as { id: string; restaurant_id: string | null };
 
-    if (cart.restaurant_id && cart.restaurant_id !== restaurant.id) {
+    const countRes = await client.query(
+      `SELECT COUNT(*) as c FROM cart_items WHERE cart_id = $1`,
+      [cart.id]
+    );
+    const hasItems = Number(countRes.rows[0]?.c || 0) > 0;
+
+    if (hasItems && cart.restaurant_id && cart.restaurant_id !== restaurant.id) {
       if (!input.replace_cart) {
         throw new Error(
           `DIFFERENT_RESTAURANT: Your cart already has items from another restaurant. Pass replace_cart=true to clear it and add from ${restaurant.name}.`
