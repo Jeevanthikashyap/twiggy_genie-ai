@@ -62,8 +62,31 @@ export default function HomePage() {
   const [orders, setOrders] = useState<OrderData[]>([]);
   const [sessionStartMs, setSessionStartMs] = useState<number>(() => Date.now());
   const [chatError, setChatError] = useState<string | null>(null);
+  const [chatWidthPct, setChatWidthPct] = useState<number>(66);
+  const [isResizing, setIsResizing] = useState<boolean>(false);
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isResizing) return;
+    function handleMouseMove(e: MouseEvent) {
+      if (!splitContainerRef.current) return;
+      const rect = splitContainerRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      setChatWidthPct(Math.min(78, Math.max(45, pct)));
+    }
+    function handleMouseUp() {
+      setIsResizing(false);
+    }
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [isResizing]);
 
   const fetchCartAndOrders = useCallback(async () => {
     try {
@@ -587,10 +610,18 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Main Split View */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 lg:p-5 max-w-7xl w-full mx-auto">
+      {/* Main Split View with Draggable Slider */}
+      <main
+        ref={splitContainerRef}
+        className={`flex-1 flex flex-col lg:flex-row gap-4 lg:gap-0 p-4 lg:p-5 max-w-7xl w-full mx-auto ${
+          isResizing ? "select-none cursor-col-resize" : ""
+        }`}
+      >
         {/* Chat Column */}
-        <section className="lg:col-span-8 bg-white rounded-3xl border border-[#EAE3DA] shadow-sm flex flex-col h-[calc(100vh-120px)] overflow-hidden">
+        <section
+          style={{ "--chat-w": `${chatWidthPct}%` } as React.CSSProperties}
+          className="w-full lg:w-[var(--chat-w)] shrink-0 bg-white rounded-3xl border border-[#EAE3DA] shadow-sm flex flex-col h-[calc(100vh-120px)] overflow-hidden"
+        >
           <div className="px-5 py-3.5 border-b border-[#F2ECE4] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#EE7248]" />
@@ -753,8 +784,30 @@ export default function HomePage() {
           </form>
         </section>
 
+        {/* Draggable Split Slider (Desktop) */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize chat and cart panels"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setIsResizing(true);
+          }}
+          onDoubleClick={() => setChatWidthPct(66)}
+          title="Drag to resize (double-click to reset)"
+          className="hidden lg:flex w-4 shrink-0 items-center justify-center cursor-col-resize group"
+        >
+          <div
+            className={`w-1.5 h-16 rounded-full transition-colors ${
+              isResizing
+                ? "bg-[#EE7248]"
+                : "bg-[#DFD6CB] group-hover:bg-[#EE7248]"
+            }`}
+          />
+        </div>
+
         {/* Desktop Right Panel: Smart Cart + Order Tracker */}
-        <aside className="hidden lg:block lg:col-span-4 space-y-4">
+        <aside className="hidden lg:block flex-1 min-w-[280px] space-y-4">
           <SmartCart
             cart={cart}
             onUpdateQty={updateQty}
