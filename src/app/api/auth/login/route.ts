@@ -26,7 +26,6 @@ export async function POST(req: Request) {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: 7 * 24 * 60 * 60,
     });
     return res;
   } catch (err) {

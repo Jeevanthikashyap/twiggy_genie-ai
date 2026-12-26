@@ -81,12 +81,21 @@ export default function HomePage() {
   const fetchMe = useCallback(async () => {
     setAuthLoading(true);
     try {
+      const hasTabSession =
+        typeof window !== "undefined" &&
+        window.sessionStorage.getItem("twiggy_active_session") === "1";
+      if (!hasTabSession) {
+        await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+        setUser(null);
+        return;
+      }
       const res = await fetch("/api/auth/me");
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
         await fetchCartAndOrders();
       } else {
+        window.sessionStorage.removeItem("twiggy_active_session");
         setUser(null);
       }
     } finally {
@@ -167,6 +176,9 @@ export default function HomePage() {
       setAuthError(data.error || "Authentication failed");
       return;
     }
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("twiggy_active_session", "1");
+    }
     setUser(data.user);
     setSessionStartMs(Date.now());
     setMessages([]);
@@ -182,6 +194,9 @@ export default function HomePage() {
     });
     const data = await res.json();
     if (res.ok) {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("twiggy_active_session", "1");
+      }
       setUser(data.user);
       setSessionStartMs(Date.now());
       setMessages([]);
@@ -192,6 +207,9 @@ export default function HomePage() {
   }
 
   async function handleLogout() {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem("twiggy_active_session");
+    }
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
     setCart(null);
