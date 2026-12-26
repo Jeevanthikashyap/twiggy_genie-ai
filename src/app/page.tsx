@@ -34,12 +34,55 @@ interface UserProfile {
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
 const DIETS: Array<UserProfile["diet"]> = ["veg", "jain", "eggetarian", "nonveg"];
 
-const SUGGESTIONS = [
-  "Veg biryani under ₹400",
-  "Order something spicy under ₹300 that arrives in 30 mins",
-  "Find top-rated Jain-friendly dishes near me",
-  "Something light and comforting for dinner",
-];
+function getMealContext() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return {
+      greeting: "Good morning",
+      label: "Breakfast",
+      suggestions: [
+        "Crispy Masala Dosa under ₹350",
+        "Idli Sambar under ₹250",
+        "Bhai, ₹300 ke andar breakfast dikhao",
+        "Find top-rated Jain-friendly dishes near me",
+      ],
+    };
+  }
+  if (hour >= 12 && hour < 16) {
+    return {
+      greeting: "Good afternoon",
+      label: "Lunch",
+      suggestions: [
+        "Veg biryani under ₹400",
+        "Order something spicy under ₹300 that arrives in 30 mins",
+        "Bhai, ₹400 ke andar lunch dikhao",
+        "Find top-rated Jain-friendly dishes near me",
+      ],
+    };
+  }
+  if (hour >= 16 && hour < 20) {
+    return {
+      greeting: "Good evening",
+      label: "Evening Snacks",
+      suggestions: [
+        "Chaat or samosa snacks under ₹250",
+        "Crispy Masala Dosa under ₹350",
+        "Bhai, ₹300 ke andar evening snacks dikhao",
+        "Veg biryani under ₹400",
+      ],
+    };
+  }
+  return {
+    greeting: "Good evening",
+    label: "Dinner",
+    suggestions: [
+      "Veg biryani under ₹400",
+      "Something light and comforting for dinner",
+      "Bhai, ₹400 ke andar veg biryani dikhao",
+      "Order something spicy under ₹300 that arrives in 30 mins",
+    ],
+  };
+}
 
 export default function HomePage() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -148,9 +191,12 @@ export default function HomePage() {
     return () => es.close();
   }, [activeOrder?.id]);
 
+  const mealContext = getMealContext();
+
   const { messages, input, handleInputChange, handleSubmit, isLoading, append, setMessages, reload } =
     useChat({
       api: "/api/chat",
+      body: { mealPeriod: mealContext.label },
       onFinish: () => {
         fetchCartAndOrders();
       },
@@ -637,6 +683,9 @@ export default function HomePage() {
                 <div className="w-14 h-14 rounded-3xl bg-[#FFF1EB] border border-[#F8D0C0] text-[#EE7248] flex items-center justify-center mx-auto mb-3 shadow-sm">
                   <UtensilsCrossed className="w-7 h-7" />
                 </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF1EB] text-[#EE7248] text-[11px] font-semibold mb-2">
+                  {mealContext.greeting} · {mealContext.label}
+                </div>
                 <h2 className="text-lg font-bold text-[#231F1D]">
                   Hi {user.name}! What are you craving?
                 </h2>
@@ -648,7 +697,7 @@ export default function HomePage() {
                   , show rich dish cards, and wait for your confirmation before placing an order.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {SUGGESTIONS.map((prompt) => (
+                  {mealContext.suggestions.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"

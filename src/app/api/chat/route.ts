@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { messages } = await req.json();
+  const { messages, mealPeriod } = await req.json();
 
   // Keep only the most recent 6 messages and strip bulky toolInvocations from all
   // prior turns so every request stays well within Groq's 8,000 TPM free-tier limit.
@@ -53,7 +53,11 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: llm.model,
-    system: buildGenieSystemPrompt(user, liveCartSummary),
+    system: buildGenieSystemPrompt(
+      user,
+      liveCartSummary,
+      typeof mealPeriod === "string" ? mealPeriod : undefined
+    ),
     messages: recentMessages,
     tools: createGenieTools(user),
     maxSteps: 5,
