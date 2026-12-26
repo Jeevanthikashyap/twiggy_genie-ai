@@ -5,6 +5,7 @@ import { viewCart } from "@/lib/commerce";
 import { jsonError } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const user = await getUserFromRequest(req);
@@ -23,11 +24,11 @@ export async function POST(req: Request) {
 
   const { messages } = await req.json();
 
-  // Keep only the most recent 8 messages and trim bulky toolInvocations from older turns
-  // so Groq's free-tier 8,000 TPM limit is not exceeded.
+  // Keep only the most recent 6 messages and strip bulky toolInvocations from all
+  // prior turns so every request stays well within Groq's 8,000 TPM free-tier limit.
   const recentMessages: Message[] = Array.isArray(messages)
-    ? (messages as Message[]).slice(-8).map((msg, idx, arr) => {
-        if (idx < arr.length - 2 && msg.toolInvocations) {
+    ? (messages as Message[]).slice(-6).map((msg, idx, arr) => {
+        if (idx < arr.length - 1 && msg.toolInvocations) {
           return {
             ...msg,
             toolInvocations: undefined,
@@ -55,16 +56,18 @@ export async function POST(req: Request) {
     system: buildGenieSystemPrompt(user, liveCartSummary),
     messages: recentMessages,
     tools: createGenieTools(user),
-    maxSteps: 6,
+    maxSteps: 5,
     maxRetries: 3,
   });
 
   return result.toDataStreamResponse({
     getErrorMessage: (err) => {
       console.error("[/api/chat stream error]", err);
-      return err instanceof Error
-        ? err.message
-        : "Sorry, I hit a temporary issue. Please try again.";
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.toLowerCase().includes("rate limit") || msg.includes("429")) {
+        return "Genie is cooling down for a few seconds due to API rate limits. Please tap Retry.";
+      }
+      return msg || "Sorry, I hit a temporary issue. Please tap Retry.";
     },
   });
 }

@@ -116,14 +116,19 @@ export default function HomePage() {
     return () => es.close();
   }, [activeOrder?.id]);
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, append, setMessages } =
+  const { messages, input, handleInputChange, handleSubmit, isLoading, append, setMessages, reload } =
     useChat({
       api: "/api/chat",
       onFinish: () => {
         fetchCartAndOrders();
       },
       onError: (err) => {
-        setChatError(err.message || "Failed to reach Genie agent.");
+        const msg = err.message || "";
+        if (msg.toLowerCase().includes("network") || msg.toLowerCase().includes("failed to fetch")) {
+          setChatError("Connection interrupted (usually a temporary API rate limit). Tap Retry below.");
+        } else {
+          setChatError(msg || "Failed to reach Genie agent.");
+        }
       },
     });
 
@@ -688,8 +693,18 @@ export default function HomePage() {
             )}
 
             {chatError && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
-                {chatError}
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-3">
+                <span>{chatError}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChatError(null);
+                    reload();
+                  }}
+                  className="px-3 py-1 rounded-full bg-white border border-rose-200 text-rose-700 font-semibold hover:bg-rose-100 shrink-0 transition"
+                >
+                  Retry
+                </button>
               </div>
             )}
 

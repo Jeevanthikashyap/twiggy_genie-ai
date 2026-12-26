@@ -2,50 +2,92 @@
 
 import React from "react";
 
-const FOOD_VISUALS: Array<{ match: RegExp; emoji: string; bg: string }> = [
-  { match: /biryani|pulao|rice/i, emoji: "🍚", bg: "from-amber-100 to-orange-100" },
-  { match: /dosa|idli|vada|upma|uttapam|south indian/i, emoji: "🥞", bg: "from-yellow-100 to-amber-100" },
-  { match: /paneer|tikka|masala|curry|dal|korma|north indian/i, emoji: "🍛", bg: "from-orange-100 to-rose-100" },
-  { match: /chaat|samosa|kachori|pav|street/i, emoji: "🥟", bg: "from-amber-100 to-yellow-100" },
-  { match: /noodle|manchurian|fried rice|momos|chinese/i, emoji: "🍜", bg: "from-rose-100 to-orange-100" },
-  { match: /pizza|pasta|italian/i, emoji: "🍕", bg: "from-red-100 to-amber-100" },
-  { match: /burger|sandwich|wrap|roll/i, emoji: "🍔", bg: "from-amber-100 to-orange-100" },
-  { match: /chicken|mutton|fish|prawn|kebab|tandoor/i, emoji: "🍗", bg: "from-rose-100 to-amber-100" },
-  { match: /gulab|jamun|kheer|halwa|cake|ice|dessert|sweet/i, emoji: "🍮", bg: "from-pink-100 to-amber-100" },
-  { match: /chai|coffee|lassi|shake|juice|beverage/i, emoji: "🥤", bg: "from-sky-100 to-teal-100" },
-];
-
-export function getFoodVisual(name?: string, cuisine?: string) {
-  const text = `${name || ""} ${cuisine || ""}`;
-  for (const v of FOOD_VISUALS) {
-    if (v.match.test(text)) return v;
-  }
-  return { emoji: "🍽️", bg: "from-orange-50 to-amber-100" };
-}
-
 export function FoodAvatar({
-  name,
-  cuisine,
   size = "md",
 }: {
   name?: string;
   cuisine?: string;
   size?: "sm" | "md" | "lg";
 }) {
-  const visual = getFoodVisual(name, cuisine);
   const sizeClass =
     size === "sm"
-      ? "w-9 h-9 text-base"
+      ? "w-9 h-9 p-1.5"
       : size === "lg"
-      ? "w-14 h-14 text-2xl"
-      : "w-11 h-11 text-xl";
+      ? "w-14 h-14 p-2"
+      : "w-11 h-11 p-1.5";
 
   return (
     <div
-      className={`${sizeClass} rounded-full bg-gradient-to-br ${visual.bg} border border-[#EAE3DA] flex items-center justify-center shrink-0 shadow-sm`}
+      className={`${sizeClass} rounded-full bg-[#FFF7EF] border border-[#EAE3DA] flex items-center justify-center shrink-0 shadow-sm`}
       aria-hidden="true"
     >
-      <span>{visual.emoji}</span>
+      <svg
+        viewBox="0 0 64 64"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-full"
+      >
+        {/* Steam */}
+        <path
+          d="M23 18C21 15 24 12 22 9"
+          stroke="#4A2E20"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M30 16C28 13 31 10 29 7"
+          stroke="#4A2E20"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        {/* Chopsticks */}
+        <path
+          d="M36 22L56 10"
+          stroke="#4A2E20"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38 26L58 17"
+          stroke="#4A2E20"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        {/* Noodles & toppings */}
+        <path
+          d="M14 34C14 25 22 20 32 20C42 20 50 25 50 34"
+          fill="#F9C74F"
+          stroke="#4A2E20"
+          strokeWidth="2.5"
+        />
+        <circle cx="24" cy="30" r="5" fill="#FFFDF9" stroke="#4A2E20" strokeWidth="2" />
+        <path
+          d="M24 28.5C25 28.5 25.5 29.5 25 30.5C24.5 31.5 23 31 23 30"
+          stroke="#EE7248"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle cx="40" cy="30" r="4.5" fill="#7A422B" stroke="#4A2E20" strokeWidth="2" />
+        {/* Bowl */}
+        <path
+          d="M10 34H54C54 46 44 53 32 53C20 53 10 46 10 34Z"
+          fill="#EE7248"
+          stroke="#4A2E20"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        {/* Bowl base */}
+        <rect
+          x="22"
+          y="52"
+          width="20"
+          height="5"
+          rx="2"
+          fill="#D45A32"
+          stroke="#4A2E20"
+          strokeWidth="2.5"
+        />
+      </svg>
     </div>
   );
 }

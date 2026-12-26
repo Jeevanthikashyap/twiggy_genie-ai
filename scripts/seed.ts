@@ -96,7 +96,7 @@ async function seed() {
         "usr_demo_veg",
         "veg@twiggy.in",
         hashPassword("password123"),
-        "Aarav Sharma",
+        "Jeevanthi",
         "42, 100 Feet Road, Indiranagar",
         "Bengaluru",
         "veg",

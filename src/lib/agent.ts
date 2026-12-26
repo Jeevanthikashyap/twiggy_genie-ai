@@ -107,7 +107,7 @@ export function createGenieTools(user: UserProfile) {
       }),
       execute: async (args) => {
         try {
-          return await searchRestaurants(user, { ...args, limit: args.limit ?? 6 });
+          return await searchRestaurants(user, { ...args, limit: args.limit ?? 4 });
         } catch (err) {
           return { error: err instanceof Error ? err.message : String(err) };
         }
