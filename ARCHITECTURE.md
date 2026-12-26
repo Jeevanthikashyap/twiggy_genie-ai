@@ -26,8 +26,10 @@ flowchart LR
 
 ## Key Design Decisions & Trade-offs
 1. **Why `confirmation_id` lives in code (`order_confirmations` table)**:
-   Prompts alone cannot guarantee an LLM will never call `place_order` prematurely. Storing a cryptographically random, single-use, expiring `confirmation_id` in SQLite created only by `preview_order` ensures `place_order` is impossible without a prior preview—even under prompt injection or model hallucination.
+   Prompts alone cannot guarantee an LLM will never call `place_order` prematurely. Storing a cryptographically random, single-use, expiring `confirmation_id` in Neon Postgres created only by `preview_order` ensures `place_order` is impossible without a prior preview—even under prompt injection or model hallucination.
 2. **Shared Commerce & Guardrail Layer**:
    Both the REST API, `/mcp` Streamable HTTP server, and `/api/chat` Genie agent call the exact same functions in `src/lib/commerce.ts` and `src/lib/guardrails.ts`, preventing drift between web UI and external MCP clients.
 3. **Neon Postgres (`@neondatabase/serverless`)**:
    Uses Neon serverless Postgres over `DATABASE_URL` so the Next.js app, `/mcp` endpoint, and Genie agent share persistent state seamlessly across Vercel serverless invocations.
+4. **Token-Efficient Multi-Turn Chat & Direct UI Actions**:
+   `/api/chat` injects the live cart summary from Postgres and trims bulky `toolInvocations` from older turns to stay within Groq's 8,000 TPM free-tier limit, while the UI's `+` Add and `Yes, Confirm` buttons call `/api/cart` and `/api/orders/place` directly with zero LLM tokens.
