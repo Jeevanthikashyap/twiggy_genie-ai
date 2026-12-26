@@ -20,6 +20,14 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
+/* Seamless Indian Classics line-art background pattern */
+.bg-food-pattern {
+  background-color: #f6f2ec;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240' fill='none'%3E%3Cg stroke='%23E37A50' stroke-opacity='0.18' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Masala Dosa on plate --%3E%3Cellipse cx='46' cy='46' rx='26' ry='11'/%3E%3Cpath d='M26 43l30-16c4-2 9 2 7 6l-28 15c-5 2-11-2-9-5z'/%3E%3Ccircle cx='35' cy='48' r='2'/%3E%3C!-- Samosa --%3E%3Cpath d='M165 26l18 28c1 2-1 4-3 4h-30c-2 0-4-2-3-4l18-28z'/%3E%3Cpath d='M156 44c5 2 13 2 18 0'/%3E%3C!-- Jalebi swirl --%3E%3Cpath d='M110 42c0-7 7-11 12-7 5 4 3 12-3 14-8 2-15-5-14-13 1-10 11-16 21-13 9 3 13 13 9 21'/%3E%3C!-- Biryani handi --%3E%3Cpath d='M30 132c0 12 10 20 22 20s22-8 22-20H30z'/%3E%3Cpath d='M27 132h50'/%3E%3Cpath d='M34 127c4-6 32-6 36 0'/%3E%3Cpath d='M44 118c-1-3 2-5 1-8M52 117c-1-3 2-5 1-8M60 118c-1-3 2-5 1-8'/%3E%3C!-- Gulab Jamun bowl --%3E%3Cpath d='M148 134c0 11 9 18 20 18s20-7 20-18h-40z'/%3E%3Ccircle cx='160' cy='128' r='6'/%3E%3Ccircle cx='173' cy='128' r='6'/%3E%3Ccircle cx='166' cy='119' r='6'/%3E%3C!-- Chutney / Katori trio --%3E%3Cpath d='M104 198c0 5 4 9 9 9s9-4 9-9h-18z'/%3E%3Cpath d='M126 198c0 5 4 9 9 9s9-4 9-9h-18z'/%3E%3Cpath d='M115 212c0 5 4 9 9 9s9-4 9-9h-18z'/%3E%3C!-- Idli / Vada plate --%3E%3Cellipse cx='48' cy='208' rx='22' ry='9'/%3E%3Ccircle cx='42' cy='205' r='5.5'/%3E%3Ccircle cx='54' cy='205' r='5.5'/%3E%3C!-- Chai / Kulhad cup --%3E%3Cpath d='M196 194h20l-3 20c0 2-2 3-4 3h-6c-2 0-4-1-4-3l-3-20z'/%3E%3Cpath d='M202 188c-1-3 2-4 1-7M209 188c-1-3 2-4 1-7'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 240px 240px;
+}
+
 /* Subtle custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

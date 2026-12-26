@@ -337,7 +337,7 @@ export default function HomePage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F6F2EC] text-[#7A716A]">
+      <div className="min-h-screen flex items-center justify-center bg-food-pattern text-[#7A716A]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-11 w-11 rounded-2xl bg-[#EE7248] text-white flex items-center justify-center animate-pulse">
             <UtensilsCrossed className="w-5 h-5" />
@@ -350,7 +350,7 @@ export default function HomePage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F6F2EC] p-4">
+      <div className="min-h-screen flex items-center justify-center bg-food-pattern p-4">
         <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-[#EAE3DA] p-6">
           <div className="flex items-center gap-3 mb-5">
             <div className="h-11 w-11 rounded-2xl bg-[#EE7248] text-white flex items-center justify-center shadow-sm">
@@ -539,7 +539,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F2EC] pb-20 lg:pb-0">
+    <div className="min-h-screen flex flex-col bg-food-pattern pb-20 lg:pb-0">
       {/* Header inspired by reference image */}
       <header className="bg-white/90 backdrop-blur border-b border-[#EAE3DA] px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-4">
