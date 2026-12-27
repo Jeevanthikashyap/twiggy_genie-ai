@@ -41,10 +41,10 @@ function getMealContext() {
       greeting: "Good morning",
       label: "Breakfast",
       suggestions: [
-        "Crispy Masala Dosa under ₹350",
-        "Idli Sambar under ₹250",
-        "Bhai, ₹300 ke andar breakfast dikhao",
-        "Find top-rated Jain-friendly dishes near me",
+        { prompt: "Crispy Masala Dosa under ₹350", badge: "Breakfast Pick" },
+        { prompt: "Idli Sambar under ₹250" },
+        { prompt: "Bhai, ₹300 ke andar breakfast dikhao" },
+        { prompt: "Find top-rated Jain-friendly dishes near me" },
       ],
     };
   }
@@ -53,10 +53,10 @@ function getMealContext() {
       greeting: "Good afternoon",
       label: "Lunch",
       suggestions: [
-        "Veg biryani under ₹400",
-        "Order something spicy under ₹300 that arrives in 30 mins",
-        "Bhai, ₹400 ke andar lunch dikhao",
-        "Find top-rated Jain-friendly dishes near me",
+        { prompt: "Suggest a great lunch within my budget", badge: "Lunch Pick" },
+        { prompt: "Veg biryani under ₹400" },
+        { prompt: "Order something spicy under ₹300 that arrives in 30 mins" },
+        { prompt: "Bhai, ₹400 ke andar lunch dikhao" },
       ],
     };
   }
@@ -65,10 +65,10 @@ function getMealContext() {
       greeting: "Good evening",
       label: "Evening Snacks",
       suggestions: [
-        "Chaat or samosa snacks under ₹250",
-        "Crispy Masala Dosa under ₹350",
-        "Bhai, ₹300 ke andar evening snacks dikhao",
-        "Veg biryani under ₹400",
+        { prompt: "Chaat or samosa snacks under ₹250", badge: "Evening Pick" },
+        { prompt: "Crispy Masala Dosa under ₹350" },
+        { prompt: "Bhai, ₹300 ke andar evening snacks dikhao" },
+        { prompt: "Veg biryani under ₹400" },
       ],
     };
   }
@@ -76,10 +76,10 @@ function getMealContext() {
     greeting: "Good evening",
     label: "Dinner",
     suggestions: [
-      "Veg biryani under ₹400",
-      "Something light and comforting for dinner",
-      "Bhai, ₹400 ke andar veg biryani dikhao",
-      "Order something spicy under ₹300 that arrives in 30 mins",
+      { prompt: "Suggest something comforting for dinner within my budget", badge: "Dinner Pick" },
+      { prompt: "Veg biryani under ₹400" },
+      { prompt: "Bhai, ₹400 ke andar veg biryani dikhao" },
+      { prompt: "Order something spicy under ₹300 that arrives in 30 mins" },
     ],
   };
 }
@@ -99,6 +99,8 @@ export default function HomePage() {
   const [address, setAddress] = useState("42, 100 Feet Road, Indiranagar");
 
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [pendingReplaceDishId, setPendingReplaceDishId] = useState<string | null>(null);
   const [cart, setCart] = useState<CartData | null>(null);
@@ -216,62 +218,74 @@ export default function HomePage() {
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (authSubmitting) return;
     setAuthError("");
-    const endpoint = authMode === "login" ? "/api/auth/login" : "/api/auth/signup";
-    const payload =
-      authMode === "login"
-        ? { email, password }
-        : {
-            email,
-            password,
-            name: name || "Twiggy User",
-            city,
-            address,
-            diet,
-            allergens: allergensInput
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean),
-            budget: Number(budget) || 500,
-          };
+    setAuthSubmitting(true);
+    try {
+      const endpoint = authMode === "login" ? "/api/auth/login" : "/api/auth/signup";
+      const payload =
+        authMode === "login"
+          ? { email, password }
+          : {
+              email,
+              password,
+              name: name || "Twiggy User",
+              city,
+              address,
+              diet,
+              allergens: allergensInput
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean),
+              budget: Number(budget) || 500,
+            };
 
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setAuthError(data.error || "Authentication failed");
-      return;
-    }
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem("twiggy_active_session", "1");
-    }
-    setUser(data.user);
-    setSessionStartMs(Date.now());
-    setMessages([]);
-    await fetchCartAndOrders();
-  }
-
-  async function handleDemoLogin(demoEmail: string) {
-    setAuthError("");
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: demoEmail, password: "password123" }),
-    });
-    const data = await res.json();
-    if (res.ok) {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || "Authentication failed");
+        return;
+      }
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem("twiggy_active_session", "1");
       }
       setUser(data.user);
       setSessionStartMs(Date.now());
       setMessages([]);
-      await fetchCartAndOrders();
-    } else {
-      setAuthError(data.error || "Demo login failed. Did you run npm run seed?");
+      void fetchCartAndOrders();
+    } finally {
+      setAuthSubmitting(false);
+    }
+  }
+
+  async function handleDemoLogin(demoEmail: string) {
+    if (authSubmitting) return;
+    setAuthError("");
+    setAuthSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: demoEmail, password: "password123" }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (typeof window !== "undefined") {
+          window.sessionStorage.setItem("twiggy_active_session", "1");
+        }
+        setUser(data.user);
+        setSessionStartMs(Date.now());
+        setMessages([]);
+        void fetchCartAndOrders();
+      } else {
+        setAuthError(data.error || "Demo login failed. Did you run npm run seed?");
+      }
+    } finally {
+      setAuthSubmitting(false);
     }
   }
 
@@ -288,24 +302,29 @@ export default function HomePage() {
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    if (!user) return;
-    const res = await fetch("/api/auth/me", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: user.name,
-        city: user.city,
-        address: user.address,
-        diet: user.diet,
-        allergens: user.allergens,
-        budget: Number(user.budget),
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setUser(data.user);
-      setShowProfileModal(false);
-      fetchCartAndOrders();
+    if (!user || profileSaving) return;
+    setProfileSaving(true);
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: user.name,
+          city: user.city,
+          address: user.address,
+          diet: user.diet,
+          allergens: user.allergens,
+          budget: Number(user.budget),
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUser(data.user);
+        setShowProfileModal(false);
+        void fetchCartAndOrders();
+      }
+    } finally {
+      setProfileSaving(false);
     }
   }
 
@@ -577,9 +596,16 @@ export default function HomePage() {
 
             <button
               type="submit"
-              className="w-full py-3 bg-[#EE7248] hover:bg-[#E06137] text-white font-semibold text-sm rounded-full shadow-sm transition"
+              disabled={authSubmitting}
+              className="w-full py-3 bg-[#EE7248] hover:bg-[#E06137] disabled:opacity-60 text-white font-semibold text-sm rounded-full shadow-sm transition"
             >
-              {authMode === "login" ? "Log In" : "Create Account"}
+              {authSubmitting
+                ? authMode === "login"
+                  ? "Logging in…"
+                  : "Creating account…"
+                : authMode === "login"
+                ? "Log In"
+                : "Create Account"}
             </button>
           </form>
 
@@ -588,15 +614,17 @@ export default function HomePage() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                disabled={authSubmitting}
                 onClick={() => handleDemoLogin("veg@twiggy.in")}
-                className="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl hover:bg-emerald-100 transition"
+                className="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl hover:bg-emerald-100 disabled:opacity-60 transition"
               >
                 Veg + No Peanuts (BLR)
               </button>
               <button
                 type="button"
+                disabled={authSubmitting}
                 onClick={() => handleDemoLogin("nonveg@twiggy.in")}
-                className="px-3 py-2 text-xs font-semibold bg-[#FFF1EB] text-[#EE7248] border border-[#F8D0C0] rounded-2xl hover:bg-[#FFE4D8] transition"
+                className="px-3 py-2 text-xs font-semibold bg-[#FFF1EB] text-[#EE7248] border border-[#F8D0C0] rounded-2xl hover:bg-[#FFE4D8] disabled:opacity-60 transition"
               >
                 Non-Veg (Mumbai)
               </button>
@@ -697,17 +725,26 @@ export default function HomePage() {
                   , show rich dish cards, and wait for your confirmation before placing an order.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {mealContext.suggestions.map((prompt) => (
+                  {mealContext.suggestions.map((item) => (
                     <button
-                      key={prompt}
+                      key={item.prompt}
                       type="button"
                       onClick={() => {
                         setChatError(null);
-                        append({ role: "user", content: prompt });
+                        append({ role: "user", content: item.prompt });
                       }}
-                      className="text-xs font-medium px-3.5 py-2 rounded-full bg-[#FAF8F5] text-[#231F1D] border border-[#EAE3DA] hover:border-[#EE7248] hover:bg-[#FFF1EB] hover:text-[#EE7248] transition"
+                      className={`text-xs font-medium px-3.5 py-2 rounded-full border transition inline-flex items-center gap-1.5 ${
+                        item.badge
+                          ? "bg-[#FFF1EB] text-[#EE7248] border-[#F8D0C0] hover:bg-[#FFE4D8]"
+                          : "bg-[#FAF8F5] text-[#231F1D] border-[#EAE3DA] hover:border-[#EE7248] hover:bg-[#FFF1EB] hover:text-[#EE7248]"
+                      }`}
                     >
-                      {prompt}
+                      {item.badge && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-[#EE7248] text-white text-[10px] font-bold">
+                          {item.badge}
+                        </span>
+                      )}
+                      {item.prompt}
                     </button>
                   ))}
                 </div>
@@ -1007,16 +1044,20 @@ export default function HomePage() {
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setShowProfileModal(false)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setShowProfileModal(false);
+                }}
                 className="px-4 py-2 text-xs font-semibold text-[#7A716A] hover:bg-[#FAF8F5] rounded-full"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-xs font-semibold bg-[#EE7248] text-white rounded-full hover:bg-[#E06137]"
+                disabled={profileSaving}
+                className="px-5 py-2 text-xs font-semibold bg-[#EE7248] text-white rounded-full hover:bg-[#E06137] disabled:opacity-60"
               >
-                Save Changes
+                {profileSaving ? "Saving…" : "Save Changes"}
               </button>
             </div>
           </form>
